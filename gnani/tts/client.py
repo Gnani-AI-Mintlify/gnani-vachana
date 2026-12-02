@@ -458,13 +458,14 @@ class GnaniTTSClient:
         voice : str, optional
             Pre-defined voice ID (e.g. ``"Pranav"``, ``"Kaveri"``).
             See https://docs.gnani.ai/api/TTS/tts-sse#available-voices
-            Ignored when ``speaker_embedding`` is provided. Defaults to ``"Pranav"``.
+            Ignored when ``speaker_embedding`` is provided. Defaults to ``"Pranav"``,
+            a ``timbre-v2.5`` voice: with ``model="timbre-v3.0"`` pass a ``timbre-v3.0``
+            voice, or the call raises ``ValueError``.
         model : str
-            TTS model to use. Defaults to ``"timbre-v2.0"``.
-            Use ``"timbre-v2.5"`` for the expanded voice catalog with
-            ``language`` control.
+            TTS model to use: ``"timbre-v2.5"`` (default) or ``"timbre-v3.0"``.
         language : str, optional
-            BCP-47 language code for ``timbre-v2.5`` only (e.g. ``"hi-IN"``).
+            BCP-47 language code (e.g. ``"hi-IN"``) or ``"auto"``, for ``timbre-v2.5``
+            and ``timbre-v3.0``. Left out, nothing is sent and the service decides.
         speed : float, optional
             Speaking rate multiplier. ``timbre-v2.5``: ``0.85`` to ``1.15``, defaults
             to ``1.0``. ``timbre-v3.0``: ``0.8`` to ``1.2``; the service rounds it to
@@ -710,11 +711,14 @@ class GnaniTTSStreamClient:
         text : str
             The text to synthesise.
         voice : str, optional
-            Pre-defined voice ID. Defaults to ``"Pranav"``.
+            Pre-defined voice ID. Defaults to ``"Pranav"``, a ``timbre-v2.5`` voice:
+            with ``model="timbre-v3.0"`` pass a ``timbre-v3.0`` voice, or the call
+            raises ``ValueError``.
         model : str
-            TTS model to use. Defaults to ``"timbre-v2.0"``.
+            TTS model to use: ``"timbre-v2.5"`` (default) or ``"timbre-v3.0"``.
         language : str, optional
-            BCP-47 language code for ``timbre-v2.5`` only.
+            BCP-47 language code (e.g. ``"hi-IN"``) or ``"auto"``, for ``timbre-v2.5``
+            and ``timbre-v3.0``. Left out, nothing is sent and the service decides.
         speed : float, optional
             Speaking rate multiplier. ``timbre-v2.5``: ``0.85`` to ``1.15``, defaults
             to ``1.0``. ``timbre-v3.0``: ``0.8`` to ``1.2``; the service rounds it to
@@ -1035,11 +1039,14 @@ class GnaniTTSRealtimeClient:
         text : str
             The text to synthesise.
         voice : str, optional
-            Pre-defined voice ID. Defaults to ``"Pranav"``.
+            Pre-defined voice ID. Defaults to ``"Pranav"``, a ``timbre-v2.5`` voice:
+            with ``model="timbre-v3.0"`` pass a ``timbre-v3.0`` voice, or the call
+            raises ``ValueError``.
         model : str
-            TTS model to use. Defaults to ``"timbre-v2.0"``.
+            TTS model to use: ``"timbre-v2.5"`` (default) or ``"timbre-v3.0"``.
         language : str, optional
-            BCP-47 language code for ``timbre-v2.5`` only.
+            BCP-47 language code (e.g. ``"hi-IN"``) or ``"auto"``, for ``timbre-v2.5``
+            and ``timbre-v3.0``. Left out, nothing is sent and the service decides.
         speed : float, optional
             Speaking rate multiplier. ``timbre-v2.5``: ``0.85`` to ``1.15``, defaults
             to ``1.0``. ``timbre-v3.0``: ``0.8`` to ``1.2``; the service rounds it to
@@ -1179,11 +1186,14 @@ class GnaniTTSRealtimeClient:
         text : str
             The text to synthesise.
         voice : str, optional
-            Pre-defined voice ID. Defaults to ``"Pranav"``.
+            Pre-defined voice ID. Defaults to ``"Pranav"``, a ``timbre-v2.5`` voice:
+            with ``model="timbre-v3.0"`` pass a ``timbre-v3.0`` voice, or the call
+            raises ``ValueError``.
         model : str
-            TTS model to use. Defaults to ``"timbre-v2.0"``.
+            TTS model to use: ``"timbre-v2.5"`` (default) or ``"timbre-v3.0"``.
         language : str, optional
-            BCP-47 language code for ``timbre-v2.5`` only.
+            BCP-47 language code (e.g. ``"hi-IN"``) or ``"auto"``, for ``timbre-v2.5``
+            and ``timbre-v3.0``. Left out, nothing is sent and the service decides.
         speed : float, optional
             Speaking rate multiplier. ``timbre-v2.5``: ``0.85`` to ``1.15``, defaults
             to ``1.0``. ``timbre-v3.0``: ``0.8`` to ``1.2``; the service rounds it to
