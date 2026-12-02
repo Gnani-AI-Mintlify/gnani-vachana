@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **TTS docstrings now match the code (VAC-672).** The `synthesize()`, `synthesize_stream()` and the other TTS client docstrings said the default model was `timbre-v2.0` and that `language` worked on `timbre-v2.5` only. The default model is `timbre-v2.5` (it has been since `timbre-v2.0` was retired), and `language` is accepted for both `timbre-v2.5` and `timbre-v3.0`. They also now say that the default voice `Pranav` is a `timbre-v2.5` voice, so `model="timbre-v3.0"` needs a `timbre-v3.0` voice or raises `ValueError`, and that a `language` left out is not sent and the service decides. Documentation only: no behaviour changes.
+- **TTS docstrings now match the code.** The `synthesize()`, `synthesize_stream()` and the other TTS client docstrings said the default model was `timbre-v2.0` and that `language` worked on `timbre-v2.5` only. The default model is `timbre-v2.5` (it has been since `timbre-v2.0` was retired), and `language` is accepted for both `timbre-v2.5` and `timbre-v3.0`. They also now say that the default voice `Pranav` is a `timbre-v2.5` voice, so `model="timbre-v3.0"` needs a `timbre-v3.0` voice or raises `ValueError`, and that a `language` left out is not sent and the service decides. Documentation only: no behaviour changes.
 
 ## [0.11.0] - 2026-11-17
 
