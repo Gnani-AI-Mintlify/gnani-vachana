@@ -39,6 +39,9 @@ jobs:
       - name: Check distribution metadata
         run: uv run twine check dist/*
 
+      - name: Verify wheel imports on Python 3.9
+        run: uv run --no-project --isolated --python 3.9 --with dist/*.whl python -I -c "import gnani"
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
