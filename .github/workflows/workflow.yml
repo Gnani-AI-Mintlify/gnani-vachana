@@ -1,15 +1,17 @@
-name: Publish to PyPI
+name: CI and publish to PyPI
 
 on:
   push:
+    branches: [main]
     tags:
       - "v*.*.*"
+  pull_request:
   release:
     types: [published]
   workflow_dispatch:
 
 permissions:
-  id-token: write
+  contents: read
 
 jobs:
   build:
@@ -25,6 +27,9 @@ jobs:
       - name: Install build tools
         run: uv sync --extra dev
 
+      - name: Ruff
+        run: uv run ruff check gnani
+
       - name: Verify tag matches package version
         if: startsWith(github.ref, 'refs/tags/')
         run: |
@@ -39,18 +44,69 @@ jobs:
       - name: Check distribution metadata
         run: uv run twine check dist/*
 
-      - name: Verify wheel imports on Python 3.9
-        run: uv run --no-project --isolated --python 3.9 --with dist/*.whl python -I -c "import gnani"
-
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
+  compatibility:
+    name: Check clients (Python ${{ matrix.python-version }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Check STT and TTS clients without optional dependencies
+        run: |
+          uv run --no-project --isolated --with dist/*.whl python -I - <<'PY'
+          from gnani import stt, tts
+
+          for client_class in (
+              stt.GnaniSTTClient,
+              stt.GnaniSTTStreamClient,
+              stt.GnaniSTTBatchClient,
+              stt.AsyncGnaniSTTBatchClient,
+              tts.GnaniTTSClient,
+              tts.GnaniTTSStreamClient,
+              tts.GnaniTTSRealtimeClient,
+          ):
+              client_class(api_key="test-key")
+          PY
+
+      - name: Check LLM clients with the optional extra
+        run: |
+          for wheel in dist/*.whl; do
+            uv run --no-project --isolated --with "${wheel}[llm]" python -I - <<'PY'
+          import asyncio
+          from gnani.llm import AsyncGnaniLLMClient, GnaniLLMClient
+
+          with GnaniLLMClient(api_key="test-key"):
+              pass
+
+          async def check_async_client():
+              async with AsyncGnaniLLMClient(api_key="test-key"):
+                  pass
+
+          asyncio.run(check_async_client())
+          PY
+          done
+
   publish:
     name: Publish to PyPI
-    needs: build
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    needs: [build, compatibility]
     runs-on: ubuntu-latest
     environment:
       name: pypi
