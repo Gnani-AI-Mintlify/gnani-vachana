@@ -39,6 +39,7 @@ from gnani.stt._prisma import (
     PRISMA_V3_MODEL,
     StrList,
     build_context,
+    build_substitutions,
     is_prisma_v3,
     normalize_model,
     require_prisma_v3,
@@ -439,6 +440,7 @@ class GnaniSTTBatchClient:
         keywords: StrList = None,
         topic: str | None = None,
         speaker_names: StrList = None,
+        substitutions: Any = None,
         callback_url: str | None = None,
         start: bool = True,
         request_id: str | None = None,
@@ -475,9 +477,13 @@ class GnaniSTTBatchClient:
             ``"codemix"``. Omitted: the model's default for the language.
         keywords, topic, speaker_names
             ``prisma-v3.0`` only: words or short phrases to favour (up to 200),
-            what the recordings are about (30-1,600 characters), and 1-4 names
-            that may be spoken. Accepted combinations: ``keywords``, ``topic``,
-            ``topic`` + ``keywords``, or ``speaker_names``.
+            what the recordings are about (up to 1,600 characters), and 1-4 names
+            that may be spoken. Any combination works. There is no ``previous_text``
+            on batch.
+        substitutions
+            Find-and-replace applied to every transcript, after ITN: 1-10 rules of
+            ``{"patterns": ["h d f c"], "replacement": "HDFC"}``. Whole words,
+            case-insensitive, any model.
         callback_url
             Optional webhook for the terminal result. Polling stays the source
             of truth.
@@ -497,6 +503,7 @@ class GnaniSTTBatchClient:
             keywords=keywords,
             topic=topic,
             speaker_names=speaker_names,
+            substitutions=substitutions,
         )
         locals_, urls = _resolve_inputs(files)
         rid = resolve_request_id(request_id)
@@ -684,6 +691,7 @@ def _build_config(
     keywords: StrList = None,
     topic: str | None = None,
     speaker_names: StrList = None,
+    substitutions: Any = None,
 ) -> dict[str, Any]:
     require_prisma_v3(
         model, format=format, keywords=keywords, topic=topic, speaker_names=speaker_names
@@ -718,6 +726,10 @@ def _build_config(
         if bias_score not in BATCH_BIAS_SCORES:
             raise ValueError(f"bias_score must be one of {BATCH_BIAS_SCORES}, got {bias_score}")
         cfg["bias_score"] = bias_score
+    rules = build_substitutions(substitutions)
+    if rules:
+        cfg["enable_substitution"] = True
+        cfg["substitution_map"] = rules
     if is_prisma_v3(model):
         if format is not None:
             if format not in PRISMA_V3_BATCH_FORMATS:
@@ -728,7 +740,7 @@ def _build_config(
             cfg["format"] = format
         # previous_text is not offered: a file's segments are transcribed in parallel.
         cfg.update(
-            build_context(keywords=keywords, topic=topic, speaker_names=speaker_names, batch=True)
+            build_context(keywords=keywords, topic=topic, speaker_names=speaker_names)
         )
     return cfg
 
