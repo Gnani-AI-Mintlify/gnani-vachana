@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-22
+
+### Added
+
+- **Find-and-replace: `substitutions`** on `GnaniSTTClient.transcribe()` / `transcribe_bytes()`, `GnaniSTTStreamClient` and `GnaniSTTBatchClient.create_job()` / `transcribe()` (and the async batch client). 1-10 rules of `{"patterns": ["h d f c", "hdfc"], "replacement": "HDFC"}`, matched as whole words, case-insensitively. Sent as `enable_substitution` + `substitution_map` (REST form field, batch config) or `x-enable-substitution` + `x-substitution-map` (realtime headers). Checked locally: rule count, pattern length, empty or duplicate patterns, and one pattern in two rules with different replacements. Any model.
+- **Word boosting on REST and realtime: `bias_words` and `bias_score`**, the same names and limits as batch (up to 100 words; score 0, 0.5, 1, 1.5 or 2; a score needs words). Sent as `bias_list` / `bias_score` (REST) or `x-bias-list` / `x-bias-score` (realtime). With `prisma-v3.0` the server uses `bias_words` as `keywords`.
+- **Request context on the realtime client: `topic`, `previous_text` and `speaker_names`**, `prisma-v3.0` only, validated like REST. Sent as the `topic`, `previous_text` and `speaker_names` handshake headers (name lists JSON-escaped so they stay ASCII).
+
 ## [0.12.0] - 2026-12-02
 
 ### Fixed
