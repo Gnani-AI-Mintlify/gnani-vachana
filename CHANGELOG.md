@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.1] - 2026-12-22
+
+### Fixed
+
+- **Batch `format` on Prisma v2.5.** `GnaniSTTBatchClient` refused `format` for every model except `prisma-v3.0`. The batch controller takes `"verbatim"` and `"transcribe"` (ITN) on any model; only `"codemix"` needs v3.0. The error for `"codemix"` on v2.5 now says so.
+- **TTS `AudioConfig(encoding="pcm_s16le")`.** The service documents `pcm_s16le` (signed 16-bit little-endian PCM) as an encoding, but the SDK refused it locally. It is accepted now.
+- **Several languages on Prisma v2.5 REST.** `GnaniSTTClient.transcribe()` rejected a comma-separated `language_code`. `language_code="hi-IN,en-IN"` (two or more distinct supported codes) is now sent as `language_code` and `multi_lang_codes`, which is what the service expects for this model. Prisma v3.0 still uses `language_code="indic-auto"` with `language_candidates`.
+
 ## [0.13.0] - 2026-12-22
 
 ### Changed

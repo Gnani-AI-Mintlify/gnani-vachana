@@ -138,7 +138,7 @@ SUPPORTED_TTS_LANGUAGES = frozenset(
     }
 )
 
-SUPPORTED_ENCODINGS = frozenset({"linear_pcm", "oggopus", "pcm_mulaw", "pcm_alaw"})
+SUPPORTED_ENCODINGS = frozenset({"linear_pcm", "pcm_s16le", "oggopus", "pcm_mulaw", "pcm_alaw"})
 SUPPORTED_CONTAINERS = frozenset({"raw", "mp3", "wav", "ogg", "mulaw", "alaw"})
 SUPPORTED_BITRATES = frozenset({"32k", "64k", "96k", "128k", "192k"})
 SUPPORTED_SAMPLE_RATES = (8000, 16000, 22050, 24000, 44100, 48000)
@@ -171,7 +171,7 @@ class AudioConfig:
     sample_rate : int
         Sample rate in Hz (8000–48000). Defaults to ``48000``.
     encoding : str
-        Audio encoding. One of ``"linear_pcm"``, ``"oggopus"``,
+        Audio encoding. One of ``"linear_pcm"``, ``"pcm_s16le"``, ``"oggopus"``,
         ``"pcm_mulaw"``, or ``"pcm_alaw"``.
         Defaults to ``"linear_pcm"``.
     num_channels : int

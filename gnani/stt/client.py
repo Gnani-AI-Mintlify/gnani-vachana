@@ -163,6 +163,22 @@ def _validate_language_code(
     )
 
 
+def _split_languages(language_code: str) -> list[str]:
+    """2 or more distinct supported codes from a comma-separated ``language_code`` (Prisma
+    v2.5 REST only), or ``[]`` for a single code. Anything else that has a comma raises.
+    The service runs one recognition per language and sets no upper limit."""
+    if "," not in language_code:
+        return []
+    codes = [c.strip() for c in language_code.split(",") if c.strip()]
+    bad = [c for c in codes if c not in SUPPORTED_LANGUAGES]
+    if bad or len(set(codes)) != len(codes) or len(codes) < 2:
+        raise ValueError(
+            "language_code takes 2 or more distinct supported codes separated by commas "
+            f"(got {language_code!r}). Choose from: {', '.join(sorted(SUPPORTED_LANGUAGES))}"
+        )
+    return codes
+
+
 def _resolve_candidates(
     value: StrList, language_code: str, model: str | None, supported: dict[str, str]
 ) -> list[str]:
@@ -320,7 +336,9 @@ def _build_rest_form(
 ) -> dict[str, Any]:
     """Validate REST options and return the ``POST /stt/v3`` form fields."""
     model = normalize_model(model)
-    _validate_language_code(language_code, model, SUPPORTED_LANGUAGES)
+    multi = _split_languages(language_code) if not is_prisma_v3(model) else []
+    if not multi:
+        _validate_language_code(language_code, model, SUPPORTED_LANGUAGES)
     check_format(format, model)
     candidates = _resolve_candidates(language_candidates, language_code, model, SUPPORTED_LANGUAGES)
     require_prisma_v3(
@@ -335,6 +353,9 @@ def _build_rest_form(
     words, score = build_bias(bias_words, bias_score)
 
     data: dict[str, Any] = {"language_code": language_code, "format": format}
+    if multi:
+        # Prisma v2.5: several languages go in language_code and again in multi_lang_codes.
+        data["language_code"] = data["multi_lang_codes"] = ",".join(multi)
     if rules:
         data["enable_substitution"] = "true"
         data["substitution_map"] = json.dumps(rules, ensure_ascii=False)
