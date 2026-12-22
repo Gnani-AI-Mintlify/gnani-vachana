@@ -464,7 +464,7 @@ class GnaniSTTBatchClient:
             accepted as another spelling of ``"auto"``.
         model
             Recognition model. ``"prisma-v3.0"`` is the multilingual model and
-            unlocks ``format``, ``keywords``, ``topic`` and ``speaker_names``.
+            unlocks ``format="codemix"``, ``keywords``, ``topic`` and ``speaker_names``.
         speakers
             Most speakers to separate, 1-8 (a ceiling, not a target). Implies
             ``diarization``.
@@ -473,8 +473,8 @@ class GnaniSTTBatchClient:
             With ``prisma-v3.0``, ``bias_words`` is used as ``keywords`` when
             those are not given, and ``bias_score`` is ignored.
         format
-            ``prisma-v3.0`` only: ``"verbatim"``, ``"transcribe"`` or
-            ``"codemix"``. Omitted: the model's default for the language.
+            ``"verbatim"`` or ``"transcribe"`` (ITN) on any model; ``"codemix"``
+            needs ``prisma-v3.0``. Omitted: the model's default for the language.
         keywords, topic, speaker_names
             ``prisma-v3.0`` only: words or short phrases to favour (up to 200),
             what the recordings are about (up to 1,600 characters), and 1-4 names
@@ -677,6 +677,11 @@ def _validate_language(language_code: str, model: str | None = None) -> str:
     return ",".join(codes)
 
 
+def _batch_formats(model: str | None) -> tuple[str, ...]:
+    """Output styles a batch job takes: verbatim/transcribe on any model, codemix on v3.0."""
+    return PRISMA_V3_BATCH_FORMATS if is_prisma_v3(model) else ("verbatim", "transcribe")
+
+
 def _build_config(
     *,
     model: str,
@@ -693,9 +698,11 @@ def _build_config(
     speaker_names: StrList = None,
     substitutions: Any = None,
 ) -> dict[str, Any]:
-    require_prisma_v3(
-        model, format=format, keywords=keywords, topic=topic, speaker_names=speaker_names
-    )
+    require_prisma_v3(model, keywords=keywords, topic=topic, speaker_names=speaker_names)
+    if format is not None and format not in _batch_formats(model):
+        allowed = ', '.join(repr(f) for f in _batch_formats(model))
+        hint = f" ({format!r} needs model={PRISMA_V3_MODEL!r})" if format in PRISMA_V3_BATCH_FORMATS else ""
+        raise ValueError(f"format must be one of {allowed}, got {format!r}{hint}")
     if is_prisma_v3(model):
         # bias_words is the older name for keywords on this model and bias_score
         # means nothing to it — the API folds them the same way.
@@ -730,14 +737,9 @@ def _build_config(
     if rules:
         cfg["enable_substitution"] = True
         cfg["substitution_map"] = rules
+    if format is not None:
+        cfg["format"] = format
     if is_prisma_v3(model):
-        if format is not None:
-            if format not in PRISMA_V3_BATCH_FORMATS:
-                raise ValueError(
-                    f"format must be one of {', '.join(repr(f) for f in PRISMA_V3_BATCH_FORMATS)}, "
-                    f"got {format!r}"
-                )
-            cfg["format"] = format
         # previous_text is not offered: a file's segments are transcribed in parallel.
         cfg.update(
             build_context(keywords=keywords, topic=topic, speaker_names=speaker_names)
