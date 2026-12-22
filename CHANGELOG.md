@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.13.0] - 2026-12-22
 
+### Changed
+
+- **Batch `keywords`, `topic` and `speaker_names` now work in any combination, and `topic` has no 30-character minimum** (up to 1,600 characters, as on REST). The SDK used to refuse `keywords` + `speaker_names`, `topic` + `speaker_names` and topics under 30 characters; the batch controller accepts all of them (checked against its code and the production API). `previous_text` is still not available on batch: the controller refuses it.
+
 ### Added
 
 - **Find-and-replace: `substitutions`** on `GnaniSTTClient.transcribe()` / `transcribe_bytes()`, `GnaniSTTStreamClient` and `GnaniSTTBatchClient.create_job()` / `transcribe()` (and the async batch client). 1-10 rules of `{"patterns": ["h d f c", "hdfc"], "replacement": "HDFC"}`, matched as whole words, case-insensitively. Sent as `enable_substitution` + `substitution_map` (REST form field, batch config) or `x-enable-substitution` + `x-substitution-map` (realtime headers). Checked locally: rule count, pattern length, empty or duplicate patterns, and one pattern in two rules with different replacements. Any model.

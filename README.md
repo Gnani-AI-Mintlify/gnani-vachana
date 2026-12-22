@@ -487,7 +487,7 @@ result = client.transcribe(
 | `format="codemix"` | REST, streaming, batch | English stays in Latin, numbers as native words |
 | `format="transliterate"` | REST, streaming | speech written in Latin letters. Not available in batch |
 | `keywords` | REST, streaming, batch | words or short phrases to favour, up to 200 |
-| `topic` | REST, batch | what the audio is about: up to 1,600 characters on REST; batch needs 30-1,600 |
+| `topic` | REST, batch | what the audio is about: up to 1,600 characters |
 | `speaker_names` | REST, batch | 1-4 names that may be spoken |
 | `previous_text` | REST | transcript of the previous clip (the last 600 characters are used) |
 

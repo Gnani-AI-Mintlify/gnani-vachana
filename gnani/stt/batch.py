@@ -477,9 +477,9 @@ class GnaniSTTBatchClient:
             ``"codemix"``. Omitted: the model's default for the language.
         keywords, topic, speaker_names
             ``prisma-v3.0`` only: words or short phrases to favour (up to 200),
-            what the recordings are about (30-1,600 characters), and 1-4 names
-            that may be spoken. Accepted combinations: ``keywords``, ``topic``,
-            ``topic`` + ``keywords``, or ``speaker_names``.
+            what the recordings are about (up to 1,600 characters), and 1-4 names
+            that may be spoken. Any combination works. There is no ``previous_text``
+            on batch.
         substitutions
             Find-and-replace applied to every transcript, after ITN: 1-10 rules of
             ``{"patterns": ["h d f c"], "replacement": "HDFC"}``. Whole words,
@@ -740,7 +740,7 @@ def _build_config(
             cfg["format"] = format
         # previous_text is not offered: a file's segments are transcribed in parallel.
         cfg.update(
-            build_context(keywords=keywords, topic=topic, speaker_names=speaker_names, batch=True)
+            build_context(keywords=keywords, topic=topic, speaker_names=speaker_names)
         )
     return cfg
 

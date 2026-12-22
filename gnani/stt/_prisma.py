@@ -29,8 +29,6 @@ PRISMA_V3_BATCH_FORMATS = ("verbatim", "transcribe", "codemix")
 PRISMA_V3_MIN_CANDIDATES = 2
 PRISMA_V3_MAX_CANDIDATES = 4
 PRISMA_V3_MAX_KEYWORDS = 200
-# Batch only: the controller still enforces a 30-character topic minimum.
-PRISMA_V3_BATCH_TOPIC_MIN_CHARS = 30
 PRISMA_V3_TOPIC_MAX_CHARS = 1600
 PRISMA_V3_MAX_SPEAKER_NAMES = 4
 # asr-server keeps only the last 600 characters of previous_text.
@@ -44,19 +42,6 @@ BIAS_SCORES = (0.0, 0.5, 1.0, 1.5, 2.0)
 MAX_BIAS_WORDS = 100
 MAX_SUBSTITUTION_RULES = 10
 MAX_SUBSTITUTION_PATTERN_CHARS = 200
-
-# Batch only: the controller still refuses every other context shape. asr-server
-# itself (REST and streaming) takes any combination of the four fields.
-_BATCH_ALLOWED_CONTEXT = frozenset(
-    {
-        frozenset(),
-        frozenset({"keywords"}),
-        frozenset({"topic"}),
-        frozenset({"topic", "keywords"}),
-        frozenset({"speaker_names"}),
-        frozenset({"previous_text"}),
-    }
-)
 
 StrList = Union[str, Iterable[str], None]
 
@@ -168,13 +153,12 @@ def build_context(
     topic: str | None = None,
     previous_text: str | None = None,
     speaker_names: StrList = None,
-    batch: bool = False,
 ) -> dict[str, Any]:
     """Validate the context options and return only those that were set.
 
-    REST and streaming take any combination, and any non-empty ``topic`` or
-    ``previous_text``. ``batch=True`` applies the batch controller's stricter
-    rules: one of five combinations and a 30-character minimum topic.
+    Any combination is accepted, and any non-empty ``topic`` or ``previous_text``,
+    on REST, streaming and batch alike (batch has no ``previous_text``; the batch
+    client never passes it).
     """
     ctx: dict[str, Any] = {}
     words = parse_keywords(keywords)
@@ -183,10 +167,9 @@ def build_context(
     if topic is not None and topic.strip():
         t = topic.strip()
         _check_markers("topic", t)
-        low = PRISMA_V3_BATCH_TOPIC_MIN_CHARS if batch else 1
-        if not low <= len(t) <= PRISMA_V3_TOPIC_MAX_CHARS:
+        if len(t) > PRISMA_V3_TOPIC_MAX_CHARS:
             raise ValueError(
-                f"topic must be {low}-{PRISMA_V3_TOPIC_MAX_CHARS} characters, got {len(t)}"
+                f"topic must be at most {PRISMA_V3_TOPIC_MAX_CHARS} characters, got {len(t)}"
             )
         ctx["topic"] = t
     if previous_text is not None and previous_text.strip():
@@ -204,11 +187,6 @@ def build_context(
         if any("\n" in n or "\r" in n for n in names):
             raise ValueError("speaker_names must each be a single line")
         ctx["speaker_names"] = names
-    if batch and frozenset(ctx) not in _BATCH_ALLOWED_CONTEXT:
-        raise ValueError(
-            "prisma-v3.0 accepts one of: keywords, topic, topic + keywords, "
-            f"speaker_names, or previous_text (got {' + '.join(sorted(ctx))})"
-        )
     return ctx
 
 
