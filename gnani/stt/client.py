@@ -19,7 +19,9 @@ from gnani.stt._prisma import (
     INDIC_AUTO_LANGUAGE_CODE,
     PRISMA_V3_MODEL,
     StrList,
+    build_bias,
     build_context,
+    build_substitutions,
     check_format,
     is_prisma_v3,
     normalize_model,
@@ -312,6 +314,9 @@ def _build_rest_form(
     topic: str | None,
     previous_text: str | None,
     speaker_names: StrList,
+    substitutions: Any = None,
+    bias_words: StrList = None,
+    bias_score: float | None = None,
 ) -> dict[str, Any]:
     """Validate REST options and return the ``POST /stt/v3`` form fields."""
     model = normalize_model(model)
@@ -326,7 +331,17 @@ def _build_rest_form(
         speaker_names=speaker_names,
     )
 
+    rules = build_substitutions(substitutions)
+    words, score = build_bias(bias_words, bias_score)
+
     data: dict[str, Any] = {"language_code": language_code, "format": format}
+    if rules:
+        data["enable_substitution"] = "true"
+        data["substitution_map"] = json.dumps(rules, ensure_ascii=False)
+    if words:
+        data["bias_list"] = json.dumps(words, ensure_ascii=False)
+    if score is not None:
+        data["bias_score"] = str(score)
     if model:
         data["model"] = model
     if itn_native_numerals:
@@ -395,6 +410,9 @@ class GnaniSTTClient:
         topic: str | None = None,
         previous_text: str | None = None,
         speaker_names: StrList = None,
+        substitutions: Any = None,
+        bias_words: StrList = None,
+        bias_score: float | None = None,
         request_id: str | None = None,
     ) -> dict[str, Any]:
         """Transcribe an audio file using Gnani STT.
@@ -444,6 +462,15 @@ class GnaniSTTClient:
 
             Any combination of ``keywords``, ``topic``, ``previous_text`` and
             ``speaker_names`` is accepted.
+        substitutions : list[dict] | str, optional
+            Find-and-replace applied to the transcript: 1-10 rules of
+            ``{"patterns": ["h d f c", "hdfc"], "replacement": "HDFC"}``. Whole
+            words, case-insensitive. Any model.
+        bias_words : list[str] | str, optional
+            Up to 100 words to favour (names, brands). With ``prisma-v3.0`` the
+            server uses them as ``keywords``. Any model.
+        bias_score : float, optional
+            Boost strength for ``bias_words``: 0, 0.5, 1, 1.5 or 2.
         request_id : str, optional
             Custom request ID for tracking. Auto-generated if omitted.
 
@@ -477,6 +504,9 @@ class GnaniSTTClient:
             topic=topic,
             previous_text=previous_text,
             speaker_names=speaker_names,
+            substitutions=substitutions,
+            bias_words=bias_words,
+            bias_score=bias_score,
         )
 
         resolved_request_id = resolve_request_id(request_id)
@@ -545,6 +575,9 @@ class GnaniSTTClient:
         topic: str | None = None,
         previous_text: str | None = None,
         speaker_names: StrList = None,
+        substitutions: Any = None,
+        bias_words: StrList = None,
+        bias_score: float | None = None,
         request_id: str | None = None,
     ) -> dict[str, Any]:
         """Transcribe raw audio bytes.
@@ -558,7 +591,7 @@ class GnaniSTTClient:
         language_code : str
             Target language code (``"indic-auto"`` with ``prisma-v3.0``).
         model, format, itn_native_numerals, language_candidates, keywords, \
-        topic, previous_text, speaker_names
+        topic, previous_text, speaker_names, substitutions, bias_words, bias_score
             As for :meth:`transcribe`.
         request_id : str, optional
             Custom request ID.
@@ -578,6 +611,9 @@ class GnaniSTTClient:
             topic=topic,
             previous_text=previous_text,
             speaker_names=speaker_names,
+            substitutions=substitutions,
+            bias_words=bias_words,
+            bias_score=bias_score,
         )
 
         resolved_request_id = resolve_request_id(request_id)
@@ -696,6 +732,21 @@ class GnaniSTTStreamClient:
         a limit.
     keywords : list[str] | str, optional
         ``prisma-v3.0`` only. Words or short phrases to favour, up to 200.
+    topic : str, optional
+        ``prisma-v3.0`` only. What the conversation is about, up to 1,600 characters.
+    previous_text : str, optional
+        ``prisma-v3.0`` only. Text that came just before this session (the last
+        600 characters are used).
+    speaker_names : list[str] | str, optional
+        ``prisma-v3.0`` only. 1-4 names that may be spoken.
+    substitutions : list[dict] | str, optional
+        Find-and-replace applied to every transcript: 1-10 rules of
+        ``{"patterns": ["h d f c"], "replacement": "HDFC"}``. Sent as
+        ``x-enable-substitution`` and ``x-substitution-map``. Any model.
+    bias_words : list[str] | str, optional
+        Up to 100 words to favour, sent as ``x-bias-list``. Any model.
+    bias_score : float, optional
+        Boost strength for ``bias_words`` (``x-bias-score``): 0, 0.5, 1, 1.5 or 2.
     sample_rate : int
         Audio sample rate in Hz. One of ``8000``, ``16000``, ``44100``, or
         ``48000``. Defaults to ``16000``. Note the PCM frame spec (512 samples
@@ -766,6 +817,12 @@ class GnaniSTTStreamClient:
         model: str | None = None,
         language_candidates: StrList = None,
         keywords: StrList = None,
+        topic: str | None = None,
+        previous_text: str | None = None,
+        speaker_names: StrList = None,
+        substitutions: Any = None,
+        bias_words: StrList = None,
+        bias_score: float | None = None,
         sample_rate: int = SAMPLE_RATE_16K,
         base_url: str = DEFAULT_BASE_URL,
         format: str | None = None,
@@ -814,8 +871,22 @@ class GnaniSTTStreamClient:
         self.language_candidates = _resolve_candidates(
             language_candidates, language_code, model, STREAM_SUPPORTED_LANGUAGES
         )
-        require_prisma_v3(model, keywords=keywords)
+        require_prisma_v3(
+            model,
+            keywords=keywords,
+            topic=topic,
+            previous_text=previous_text,
+            speaker_names=speaker_names,
+        )
         self.keywords = parse_keywords(keywords) if is_prisma_v3(model) else []
+        # topic / previous_text / speaker_names, validated like REST (keywords kept above).
+        self.context = (
+            build_context(topic=topic, previous_text=previous_text, speaker_names=speaker_names)
+            if is_prisma_v3(model)
+            else {}
+        )
+        self.substitutions = build_substitutions(substitutions)
+        self.bias_words, self.bias_score = build_bias(bias_words, bias_score)
 
         self.model = model
         self.language_code = language_code
@@ -882,6 +953,21 @@ class GnaniSTTStreamClient:
         if self.keywords:
             # Header values must be ASCII, so non-Latin keywords go JSON-escaped.
             headers["x-keywords"] = json.dumps(self.keywords)
+        # Request context: plain header names, no x- prefix. Text goes as is (the
+        # server repairs UTF-8); name lists are JSON-escaped to stay ASCII.
+        if "topic" in self.context:
+            headers["topic"] = self.context["topic"]
+        if "previous_text" in self.context:
+            headers["previous_text"] = self.context["previous_text"]
+        if "speaker_names" in self.context:
+            headers["speaker_names"] = json.dumps(self.context["speaker_names"])
+        if self.substitutions:
+            headers["x-enable-substitution"] = "true"
+            headers["x-substitution-map"] = json.dumps(self.substitutions)
+        if self.bias_words:
+            headers["x-bias-list"] = json.dumps(self.bias_words)
+        if self.bias_score is not None:
+            headers["x-bias-score"] = str(self.bias_score)
         # Omitting x-format leaves the choice to the server (ITN on for hi-IN and
         # en-IN), so an explicit "verbatim" must be sent to switch ITN off.
         if self.format is not None:
